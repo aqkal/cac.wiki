@@ -100,7 +100,7 @@ sequenceDiagram
   NextArea->>Service: endTransition() / setTransitioning(false)
 ```
 
-Class Relationships 
+UML class diagram
 
 ```mermaid
 classDiagram
