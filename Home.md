@@ -1,4 +1,4 @@
-Sprint 3 – Player Persistence, Room Spawns, and Transitions
+Player Persistence and Area Transition System
 
 Overview
 - Goal: Make the player persistent across rooms so that inventory, stamina, and health remain the same everywhere, and ensure the death screen appears after the player dies.
@@ -43,7 +43,6 @@ What Changed (Code-Level)
 Files Updated 
 - Areas: `ForestGameArea`, `Reception`, `MainHall`, `OfficeGameArea`, `ResearchGameArea`, `SecurityGameArea`, `ShippingGameArea`, `ServerGameArea`, `TunnelGameArea`, `MovingBossRoom`, `FlyingBossRoom`, `StaticBossRoom`, `StorageGameArea`.
   - `PLAYER_SPAWN` made mutable; `setRoomSpawn` assigns to `PLAYER_SPAWN`; `spawnPlayer` uses `spawnOrRepositionPlayer(PLAYER_SPAWN)`.
-- `ElevatorGameArea`: adjusted entry into Office to avoid an immediate re-trigger loop (spawn `(24, 22)`).
 - `GameArea`
   - Transition helper preserves player and partner NPCs.
 - `ServiceLocator`
@@ -71,7 +70,7 @@ Links
 - Tests: `source/core/src/test/com/csse3200/game/areas/`
 - Example areas: `source/core/src/main/com/csse3200/game/areas/`
 
-Diagrams 
+UML Diagrams : 
 
 Sequence Diagram
 
@@ -100,7 +99,7 @@ sequenceDiagram
   NextArea->>Service: endTransition() / setTransitioning(false)
 ```
 
-UML class diagram
+ Class Diagram
 
 ```mermaid
 classDiagram
