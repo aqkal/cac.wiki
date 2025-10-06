@@ -1,27 +1,29 @@
 Sprint 3 – Player Persistence, Room Spawns, and Transitions
 
 Overview
-- Goal: Keep the player entity alive across room transitions, and spawn at doorway-specific tiles based on where the player entered from.
+- Goal: Make the player persistent across rooms so that inventory, stamina, and health remain the same everywhere, and ensure the death screen appears after the player dies.
 - Outcomes:
-  - Player is preserved between areas; recreated cleanly only on new game.
-  - Each area now respects doorway-dependent spawn points via a mutable `PLAYER_SPAWN` that is set just before transition.
-  - Removed unused stamina/health caching to simplify lifecycle.
+  - Player entity is preserved between areas; the same instance (and its components) moves to the next room. That means inventory contents, stamina level, and health value all carry over automatically.
+  - Each area respects doorway‑dependent spawns via a mutable `PLAYER_SPAWN` set just before transition.
+  - New game/restart still begins with a fresh player (so persistence only applies during the session).
+  - Death screen is shown when the player dies (checked every frame in the main game screen).
+  - Removed legacy stamina/health caching (no longer needed since the entity itself is preserved).
   - Added unit tests for spawns and player reuse.
 
 Key Concepts
 1) Player Persistence
-- During area transitions, the player entity is preserved and re-used.
-- On new game start/restart, global services are cleared so a fresh player is created.
+- During area transitions, the player entity (and its components) is preserved and re-used. Because we keep the same instance, the player’s inventory, stamina, and health persist across all rooms.
+- On new game start/restart, global services are cleared so a fresh player is created (persistence applies within a session, not across restarts).
 
-2) Doorway-Dependent Spawns
+2) Entry-Specific Spawns
 - Each area owns a static, mutable `PLAYER_SPAWN` (`GridPoint2`).
-- Door handlers in the current area set the target area’s `PLAYER_SPAWN` via `TargetArea.setRoomSpawn(new GridPoint2(x, y))` before calling `clearAndLoad(...)`.
+- Before transitioning to the next area, set that area’s `PLAYER_SPAWN` via `TargetArea.setRoomSpawn(new GridPoint2(x, y))`, then call `clearAndLoad(...)`.
 - The next area’s `spawnPlayer()` must be:
   - `return spawnOrRepositionPlayer(PLAYER_SPAWN);`
 
 What Changed (Code-Level)
 1) GameArea transitions
-- Player is preserved across transitions by `clearAndLoad(...)`.
+- Player is preserved across transitions by `clearAndLoad(...)`. This guarantees inventory/stamina/health persist naturally.
 - Partner/companion NPCs with `CompanionFollowShootComponent` are also preserved.
 
 2) Standardized player spawn
@@ -33,13 +35,15 @@ What Changed (Code-Level)
 3) Service lifecycle
 - New game: `MainGameScreen` constructor calls `ServiceLocator.clear()` to ensure a fresh session and new player.
 - Menus/screens: do not clear during normal area transitions.
-- Removed stamina/health caching mechanism.
+- Removed stamina/health caching mechanism (not required since the entity is preserved).
+
+4) Death screen logic
+- In `MainGameScreen.render(...)`, the game polls the player’s `CombatStatsComponent`. When `isDead()` returns true, `setDeathScreen()` is called to transition to the death screen.
 
 Files Updated (high-level)
 - Areas: `ForestGameArea`, `Reception`, `MainHall`, `OfficeGameArea`, `ResearchGameArea`, `SecurityGameArea`, `ShippingGameArea`, `ServerGameArea`, `TunnelGameArea`, `MovingBossRoom`, `FlyingBossRoom`, `StaticBossRoom`, `StorageGameArea`.
   - `PLAYER_SPAWN` made mutable; `setRoomSpawn` assigns to `PLAYER_SPAWN`; `spawnPlayer` uses `spawnOrRepositionPlayer(PLAYER_SPAWN)`.
-- `ElevatorGameArea`
-  - Left door → Office: adjusted spawn to avoid bouncing back through the door (currently `(24, 22)`).
+- `ElevatorGameArea`: adjusted entry into Office to avoid an immediate re-trigger loop (spawn `(24, 22)`).
 - `GameArea`
   - Transition helper preserves player and partner NPCs.
 - `ServiceLocator`
@@ -49,14 +53,8 @@ Files Updated (high-level)
   - Removed stamina/health restoration from caching.
   - Player creation unchanged functionally.
 
-Doorway Spawn Mapping (examples)
-- Reception → MainHall: `(8, 8)`
-- MainHall → Security: `(6, 8)`
-- Forest → Reception: `(24, 8)`
-- Tunnel → Server: `(25, 24)`
-- Storage → Shipping: `(26, 20)`
-- Elevator → Office: `(24, 22)`
-- Elevator → Research: `(6, 8)`
+Entry Spawn Examples
+- Example: Elevator → Office uses `(24, 22)` to avoid spawning on the doorway trigger.
 
 How to Add/Update a Room
 1) Define a mutable spawn
@@ -76,7 +74,7 @@ public static void setRoomSpawn(GridPoint2 newSpawn) {
     ClassName.PLAYER_SPAWN = newSpawn;
 }
 ```
-4) In the door handler of the current room
+4) Before initiating the transition (e.g., from an interaction/trigger in the current room)
 ```
 TargetArea.setRoomSpawn(new GridPoint2(nx, ny));
 clearAndLoad(() -> new TargetArea(terrainFactory, cameraComponent));
@@ -85,7 +83,7 @@ clearAndLoad(() -> new TargetArea(terrainFactory, cameraComponent));
 Testing
 - Unit tests added under `source/core/src/test/com/csse3200/game/areas/`:
   - `PlayerSpawnConfigTest`: verifies each area’s `setRoomSpawn` updates `PLAYER_SPAWN` and that it is not `final`.
-  - `SpawnOrRepositionPlayerTest`: verifies first call creates player, subsequent calls reuse and reposition it.
+  - `SpawnOrRepositionPlayerTest`: verifies first call creates player, subsequent calls reuse and reposition it (validating persistence of a single player instance across areas).
 - Run: `./gradlew :source:core:test`
 
 Troubleshooting
@@ -100,11 +98,12 @@ Troubleshooting
   - Ensure `MainGameScreen` calls `ServiceLocator.clear()` in its constructor.
 
 Changelog (Sprint 3)
-- Preserve player across area transitions; preserve partner NPCs.
+- Preserve player across area transitions so inventory, stamina, and health persist across rooms; preserve partner NPCs.
 - Standardize area spawns via mutable `PLAYER_SPAWN` and `setRoomSpawn`.
-- Remove stamina/health caching from `ServiceLocator`, `PlayerFactory`, and `StaminaComponent`.
+- Remove legacy stamina/health caching from `ServiceLocator`, `PlayerFactory`, and `StaminaComponent`.
 - Add unit tests for spawn config and player reuse.
 - Adjust Elevator → Office spawn to avoid door loop.
+- Confirm death screen triggers when `CombatStatsComponent.isDead()` is true.
 
 Links
 - Tests: `source/core/src/test/com/csse3200/game/areas/`
