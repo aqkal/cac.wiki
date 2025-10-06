@@ -139,23 +139,31 @@ sequenceDiagram
   NextArea->>Service: endTransition() / setTransitioning(false)
 ```
 
-Class Relationships (simplified)
+Class Relationships (clean view)
 
 ```mermaid
 classDiagram
+  direction LR
+
   class ServiceLocator {
-    +register*()
-    +clear()
+    <<static>>
+    +registerEntityService(service)
+    +registerRenderService(service)
+    +registerResourceService(service)
+    +registerTimeSource(source)
+    +registerGameArea(area)
+    +registerPlayer(player)
     +getPlayer() Entity
-    +registerPlayer(Entity)
     +isTransitioning() bool
+    +setTransitioning(bool)
+    +clear()
   }
 
   class GameArea {
     +create()
-    +spawnOrRepositionPlayer(GridPoint2): Entity
-    +clearAndLoad(Supplier<GameArea>)
-    +spawnEntity(Entity)
+    +spawnOrRepositionPlayer(spawn: GridPoint2) Entity
+    +clearAndLoad(next: Supplier<GameArea>)
+    +spawnEntity(entity: Entity)
   }
 
   class DoorComponent {
@@ -164,15 +172,20 @@ classDiagram
   }
 
   class PlayerFactory {
-    +createPlayer(): Entity
+    +createPlayer() Entity
   }
 
-  class Entity
+  class Entity {
+    +addComponent(c)
+    +dispose()
+    +setPosition(x, y)
+  }
 
-  ServiceLocator <.. GameArea : uses
-  ServiceLocator <.. PlayerFactory : uses
-  GameArea --> Entity : spawns/holds
+  %% Relationships
+  ServiceLocator <.. GameArea : resolves services
+  ServiceLocator <.. PlayerFactory : resource/input access
+  GameArea --> Entity : spawns / manages
   GameArea --> ServiceLocator : transitions
-  DoorComponent --> GameArea : triggers clearAndLoad
+  DoorComponent ..> GameArea : triggers clearAndLoad()
   PlayerFactory --> Entity : builds
 ```
