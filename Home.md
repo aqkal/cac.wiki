@@ -124,16 +124,19 @@ sequenceDiagram
 
   Player->>Door: Collide
   Door-->>CurrentArea: onEntered() (postRunnable)
-  CurrentArea->>CurrentArea: set target PLAYER_SPAWN via TargetArea.setRoomSpawn(...)
+  CurrentArea->>CurrentArea: TargetArea.setRoomSpawn(...)
   CurrentArea->>CurrentArea: clearAndLoad(() -> new TargetArea(...))
-  CurrentArea->>Service: beginTransition(); setTransitioning(true)
-  loop dispose non-player entities
-    CurrentArea->>CurrentArea: dispose all except Service.getPlayer() and partner(s)
+  CurrentArea->>Service: beginTransition() / setTransitioning(true)
+
+  loop Dispose non-player entities
+    CurrentArea->>CurrentArea: dispose all except player and partner(s)
   end
+
   CurrentArea->>Service: re-add preserved player to area entity list
   CurrentArea->>NextArea: build next area on next frame
-  NextArea->>NextArea: create(); spawnPlayer() -> spawnOrRepositionPlayer(PLAYER_SPAWN)
-  NextArea->>Service: endTransition(); setTransitioning(false)
+  NextArea->>NextArea: create()
+  NextArea->>NextArea: spawnPlayer() → spawnOrRepositionPlayer(PLAYER_SPAWN)
+  NextArea->>Service: endTransition() / setTransitioning(false)
 ```
 
 Class Relationships (simplified)
