@@ -89,34 +89,29 @@ sequenceDiagram
   Note over Area: Choose entry tile for Next Area
   Area->>Area: TargetArea.setRoomSpawn(spawn)
 
-  Area->>SL: beginTransition(); setTransitioning(true)
+  Area->>SL: beginTransition()
+  SL-->>SL: setTransitioning(true)
   Area->>Area: clearAndLoad(() -> new TargetArea(...))
 
-  par preserve important entities
-    Area-->>Area: keep Player (and partner)
-  and remove others
-    Area-->>Area: dispose non-player entities
-  end
+  Area-->>Area: keep Player (and partner)
+  Area-->>Area: dispose non-player entities
 
   Note right of Next: Build next area
   Area-->>Next: construct TargetArea
   Next->>SL: registerGameArea(Next)
   Next->>Next: create()
 
-  alt player already exists
+  alt player exists
     Next->>Player: setPosition(tileToWorld(PLAYER_SPAWN))
     Next->>Next: spawnEntity(Player)
-  else first time
+  else create player
     Next->>Next: Player = PlayerFactory.createPlayer()
     Next->>Next: spawnEntityAt(Player, PLAYER_SPAWN)
   end
 
-  Next->>SL: endTransition(); setTransitioning(false)
+  Next->>SL: endTransition()
+  SL-->>SL: setTransitioning(false)
 ```
-
-Class Relationships (clean view)
-
-```mermaid
 classDiagram
   direction LR
 
