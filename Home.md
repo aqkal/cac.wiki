@@ -76,27 +76,58 @@ Sequence Diagram
 
 ```mermaid
 sequenceDiagram
-  participant Player
-  participant CurrentArea as Current GameArea
-  participant Door as DoorComponent
-  participant Service as ServiceLocator
-  participant NextArea as Next GameArea
+  %% Actors & systems
+  participant P as Player (Entity)
+  participant D as DoorComponent
+  participant A as Current GameArea
+  participant S as ServiceLocator
+  participant ES as EntityService
+  participant N as Next GameArea
 
-  Player->>Door: Collide
-  Door-->>CurrentArea: onEntered() (postRunnable)
-  CurrentArea->>CurrentArea: TargetArea.setRoomSpawn(...)
-  CurrentArea->>CurrentArea: clearAndLoad(() -> new TargetArea(...))
-  CurrentArea->>Service: beginTransition() / setTransitioning(true)
+  %% Player enters a trigger/interaction
+  P ->> D: collisionStart
+  D -->> A: onEntered() (posted to render thread)
 
-  loop Dispose non-player entities
-    CurrentArea->>CurrentArea: dispose all except player and partner(s)
+  %% Current area prepares transition
+  A ->> A: TargetArea.setRoomSpawn(spawn)
+  A ->> A: clearAndLoad(() -> new TargetArea(...))
+  A ->> S: beginTransition()
+  S ->> S: setTransitioning(true)
+
+  %% First frame of transition (on render thread)
+  note over A: dispose everything except preserved entities
+  loop entities in areaEntities
+    A ->> A: dispose(entity != S.getPlayer() && !isPartnerNPC)
+  end
+  A ->> A: areaEntities.clear()
+  alt player exists
+    A ->> A: areaEntities.add(S.getPlayer())
+  else no player yet
+    note over A: Will be created in next area
   end
 
-  CurrentArea->>Service: re-add preserved player to area entity list
-  CurrentArea->>NextArea: build next area on next frame
-  NextArea->>NextArea: create()
-  NextArea->>NextArea: spawnPlayer() → spawnOrRepositionPlayer(PLAYER_SPAWN)
-  NextArea->>Service: endTransition() / setTransitioning(false)
+  %% Build the next area on the next frame
+  A -->> N: postRunnable(create next area)
+  N ->> S: registerGameArea(N)
+  N ->> N: create()
+
+  %% Spawn or reuse the player in the next area
+  rect rgba(200, 200, 255, .15)
+    N ->> N: spawnPlayer()
+    N ->> N: spawnOrRepositionPlayer(PLAYER_SPAWN)
+    alt existing player
+      N ->> P: setPosition(tileToWorld(PLAYER_SPAWN))
+      N ->> ES: register(P)
+      N ->> N: spawnEntity(P)
+    else first time
+      N ->> N: P = PlayerFactory.createPlayer()
+      N ->> N: spawnEntityAt(P, PLAYER_SPAWN, true, true)
+    end
+  end
+
+  %% Finish transition
+  N ->> S: endTransition()
+  S ->> S: setTransitioning(false)
 ```
 
  Class Diagram
