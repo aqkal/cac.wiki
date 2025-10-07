@@ -73,61 +73,43 @@ Links
 UML Diagrams : 
 
 Sequence Diagram
-
-```mermaid
 sequenceDiagram
-  %% Actors & systems
-  participant P as Player (Entity)
-  participant D as DoorComponent
-  participant A as Current GameArea
-  participant S as ServiceLocator
-  participant ES as EntityService
-  participant N as Next GameArea
+  autonumber
+  participant Player
+  participant Trigger as Room Trigger
+  participant Area as Current Area
+  participant SL as ServiceLocator
+  participant Next as Next Area
 
-  %% Player enters a trigger/interaction
-  P ->> D: collisionStart
-  D -->> A: onEntered() (posted to render thread)
+  Player->>Trigger: touch / interact
+  Trigger-->>Area: onEntered()
 
-  %% Current area prepares transition
-  A ->> A: TargetArea.setRoomSpawn(spawn)
-  A ->> A: clearAndLoad(() -> new TargetArea(...))
-  A ->> S: beginTransition()
-  S ->> S: setTransitioning(true)
+  Note over Area: Choose entry tile for Next Area
+  Area->>Area: TargetArea.setRoomSpawn(spawn)
 
-  %% First frame of transition (on render thread)
-  note over A: dispose everything except preserved entities
-  loop entities in areaEntities
-    A ->> A: dispose(entity != S.getPlayer() && !isPartnerNPC)
-  end
-  A ->> A: areaEntities.clear()
-  alt player exists
-    A ->> A: areaEntities.add(S.getPlayer())
-  else no player yet
-    note over A: Will be created in next area
+  Area->>SL: beginTransition(); setTransitioning(true)
+  Area->>Area: clearAndLoad(() -> new TargetArea(...))
+
+  par preserve important entities
+    Area-->>Area: keep Player (and partner)
+  and remove others
+    Area-->>Area: dispose non-player entities
   end
 
-  %% Build the next area on the next frame
-  A -->> N: postRunnable(create next area)
-  N ->> S: registerGameArea(N)
-  N ->> N: create()
+  Note right of Next: Build next area
+  Area-->>Next: construct TargetArea
+  Next->>SL: registerGameArea(Next)
+  Next->>Next: create()
 
-  %% Spawn or reuse the player in the next area
-  rect rgba(200, 200, 255, .15)
-    N ->> N: spawnPlayer()
-    N ->> N: spawnOrRepositionPlayer(PLAYER_SPAWN)
-    alt existing player
-      N ->> P: setPosition(tileToWorld(PLAYER_SPAWN))
-      N ->> ES: register(P)
-      N ->> N: spawnEntity(P)
-    else first time
-      N ->> N: P = PlayerFactory.createPlayer()
-      N ->> N: spawnEntityAt(P, PLAYER_SPAWN, true, true)
-    end
+  alt player already exists
+    Next->>Player: setPosition(tileToWorld(PLAYER_SPAWN))
+    Next->>Next: spawnEntity(Player)
+  else first time
+    Next->>Next: Player = PlayerFactory.createPlayer()
+    Next->>Next: spawnEntityAt(Player, PLAYER_SPAWN)
   end
 
-  %% Finish transition
-  N ->> S: endTransition()
-  S ->> S: setTransitioning(false)
+  Next->>SL: endTransition(); setTransitioning(false)
 ```
 
  Class Diagram
