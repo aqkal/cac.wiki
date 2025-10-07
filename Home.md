@@ -70,9 +70,11 @@ Links
 - Tests: `source/core/src/test/com/csse3200/game/areas/`
 - Example areas: `source/core/src/main/com/csse3200/game/areas/`
 
-UML Diagrams : 
+Diagrams (Mermaid)
 
-Sequence Diagram
+Sequence: Area Transition Preserving Player
+
+```mermaid
 sequenceDiagram
   autonumber
   participant Player
@@ -112,7 +114,7 @@ sequenceDiagram
   Next->>SL: endTransition(); setTransitioning(false)
 ```
 
- Class Diagram
+Class Relationships (clean view)
 
 ```mermaid
 classDiagram
