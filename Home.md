@@ -85,6 +85,7 @@ sequenceDiagram
   Player->>Door: Collide
   Door-->>CurrentArea: onEntered() (postRunnable)
   CurrentArea-->>Door: return
+  Door-->>Player: return
   
   CurrentArea->>CurrentArea: TargetArea.setRoomSpawn(...)
   CurrentArea-->>CurrentArea: return
