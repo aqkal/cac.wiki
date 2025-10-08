@@ -169,40 +169,27 @@ classDiagram
   class ServiceLocator {
     <<static>>
     +registerEntityService(service)
+    +registerRenderService(service)
+    +registerResourceService(service)
+    +registerTimeSource(source)
     +registerGameArea(area)
     +registerPlayer(player)
     +getPlayer() Entity
-    +getEntityService() EntityService
     +isTransitioning() bool
     +setTransitioning(bool)
     +clear()
-    +clearExceptPlayer()
   }
 
   class GameArea {
     +create()
     +spawnOrRepositionPlayer(spawn: GridPoint2) Entity
-    +clearAndLoad(next: Supplier~GameArea~)
+    +clearAndLoad(next: Supplier<GameArea>)
     +spawnEntity(entity: Entity)
-    +spawnEntityAt(entity, pos, centered, register)
-    +beginTransition() bool
-    +endTransition()
-    +isPartnerNPC(entity: Entity) bool
-    -areaEntities: List~Entity~
-  }
-
-  class EntityService {
-    +register(entity: Entity)
-    +unregister(entity: Entity)
-    +update()
-    +dispose()
-    +disposeExceptPlayer()
-    +getEntities() Array~Entity~
   }
 
   class DoorComponent {
     -onEntered: Runnable
-    +onEntered()
+    +create()
   }
 
   class PlayerFactory {
@@ -210,29 +197,16 @@ classDiagram
   }
 
   class Entity {
-    +addComponent(component)
-    +getComponent(type)
+    +addComponent(c)
     +dispose()
-    +setPosition(pos: Vector2)
-    +setEnabled(enabled: bool)
-    +create()
-    +update()
-    +earlyUpdate()
-  }
-
-  class DiscoveryService {
-    +discover(areaName: String)
+    +setPosition(x, y)
   }
 
   %% Relationships
   ServiceLocator "1" <.. "0..*" GameArea : resolves services
-  ServiceLocator "1" --> "1" EntityService : manages
-  ServiceLocator "1" --> "0..1" Entity : stores player
-  ServiceLocator "1" --> "1" DiscoveryService : manages
+  ServiceLocator "1" <.. "0..*" PlayerFactory : resource/input access
   GameArea "1" --> "0..*" Entity : spawns / manages
-  GameArea "1" <.. "1" EntityService : uses for registration
-  GameArea "1" <.. "1" DiscoveryService : uses for discovery
+  GameArea "1" --> "1" ServiceLocator : transitions
   DoorComponent "1" ..> "1" GameArea : triggers clearAndLoad()
   PlayerFactory "1" --> "0..1" Entity : builds
-  EntityService "1" --> "0..*" Entity : manages lifecycle
 ```
