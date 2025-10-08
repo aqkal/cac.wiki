@@ -76,54 +76,46 @@ Sequence: Area Transition Preserving Player
 
 ```mermaid
 sequenceDiagram
-  autonumber
   participant Player
-  participant Door as Door Component
-  participant Area as Current Area
-  participant SL as ServiceLocator
-  participant Next as Next Area
-
-  Player->>Door: touch / interact
-  Door-->>Area: onEntered()
-  Area-->>Door: return
-
-  Note over Area: Choose entry tile for Next Area
-  Area->>Area: TargetArea.setRoomSpawn(spawn)
-  Area-->>Area: return
-
-  Area->>SL: beginTransition()
-  SL-->>Area: return
-  SL->>SL: setTransitioning(true)
-  Area->>Area: clearAndLoad(() -> new TargetArea(...))
-
-  Area->>Area: keep Player (and partner)
-  Area-->>Area: return
-  Area->>Area: dispose non-player entities
-  Area-->>Area: return
-
-  Note right of Next: Build next area
-  Area->>Next: construct TargetArea
-  Next-->>Area: return
-  Next->>SL: registerGameArea(Next)
-  SL-->>Next: return
-  Next->>Next: create()
-  Next-->>Next: return
-
-  alt player exists
-    Next->>Player: setPosition(tileToWorld(PLAYER_SPAWN))
-    Player-->>Next: return
-    Next->>Next: spawnEntity(Player)
-    Next-->>Next: return
-  else create player
-    Next->>Next: Player = PlayerFactory.createPlayer()
-    Next-->>Next: return
-    Next->>Next: spawnEntityAt(Player, PLAYER_SPAWN)
-    Next-->>Next: return
+  participant CurrentArea as Current GameArea
+  participant Door as DoorComponent
+  participant Service as ServiceLocator
+  participant NextArea as Next GameArea
+  
+  Player->>Door: Collide
+  Door-->>CurrentArea: onEntered() (postRunnable)
+  CurrentArea-->>Door: return
+  
+  CurrentArea->>CurrentArea: TargetArea.setRoomSpawn(...)
+  CurrentArea-->>CurrentArea: return
+  
+  CurrentArea->>CurrentArea: clearAndLoad(() -> new TargetArea(...))
+  CurrentArea-->>CurrentArea: return
+  
+  CurrentArea->>Service: beginTransition()
+  Service-->>CurrentArea: return
+  Service->>Service: setTransitioning(true)
+  
+  loop Dispose non-player entities
+    CurrentArea->>CurrentArea: dispose all except player and partner(s)
+    CurrentArea-->>CurrentArea: return
   end
-
-  Next->>SL: endTransition()
-  SL-->>Next: return
-  SL->>SL: setTransitioning(false)
+  
+  CurrentArea->>Service: re-add preserved player to area entity list
+  Service-->>CurrentArea: return
+  
+  CurrentArea->>NextArea: build next area on next frame
+  NextArea-->>CurrentArea: return
+  
+  NextArea->>NextArea: create()
+  NextArea-->>NextArea: return
+  
+  NextArea->>NextArea: spawnPlayer() → spawnOrRepositionPlayer(PLAYER_SPAWN)
+  NextArea-->>NextArea: return
+  
+  NextArea->>Service: endTransition()
+  Service-->>NextArea: return
+  Service->>Service: setTransitioning(false)
 ```
 classDiagram
   direction LR
