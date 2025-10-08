@@ -82,34 +82,32 @@ sequenceDiagram
   participant Service as ServiceLocator
   participant NextArea as Next GameArea
   
-  Player->>Door: Interact/Touch
-  Door-->>CurrentArea: onEntered() 
-  CurrentArea-->>Door: return
-  Door-->>Player: return
+  Player->>Door: Collide
+  Door->>CurrentArea: onEntered() (postRunnable)
   
   CurrentArea->>CurrentArea: TargetArea.setRoomSpawn(...)
-  CurrentArea-->>CurrentArea: return
-  
   CurrentArea->>CurrentArea: clearAndLoad(() -> new TargetArea(...))
-  CurrentArea-->>CurrentArea: return
   
   CurrentArea->>Service: beginTransition()
   Service-->>CurrentArea: return
   Service->>Service: setTransitioning(true)
   
-  loop Dispose non-player entities
-    CurrentArea->>CurrentArea: dispose all except player and partner(s)
-    CurrentArea-->>CurrentArea: return
+  Note over CurrentArea: Phase 1: Disable non-player entities
+  loop Disable non-player entities
+    CurrentArea->>CurrentArea: setEnabled(false) for non-player entities
   end
   
-  CurrentArea->>Service: re-add preserved player to area entity list
-  Service-->>CurrentArea: return
+  Note over CurrentArea: Phase 2: Dispose and preserve (postRunnable)
+  CurrentArea->>CurrentArea: dispose all except player and partner(s)
+  CurrentArea->>CurrentArea: re-add preserved player to area entity list
   
-  CurrentArea->>NextArea: build next area on next frame
+  Note over CurrentArea: Phase 3: Build next area (postRunnable)
+  CurrentArea->>NextArea: nextAreaSupplier.get()
   NextArea-->>CurrentArea: return
-  
-  NextArea->>NextArea: create()
-  NextArea-->>NextArea: return
+  CurrentArea->>Service: registerGameArea(NextArea)
+  Service-->>CurrentArea: return
+  CurrentArea->>NextArea: create()
+  NextArea-->>CurrentArea: return
   
   NextArea->>NextArea: spawnPlayer() → spawnOrRepositionPlayer(PLAYER_SPAWN)
   NextArea-->>NextArea: return
