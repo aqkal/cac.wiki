@@ -78,39 +78,52 @@ Sequence: Area Transition Preserving Player
 sequenceDiagram
   autonumber
   participant Player
-  participant Trigger as Room Trigger
+  participant Door as Door Component
   participant Area as Current Area
   participant SL as ServiceLocator
   participant Next as Next Area
 
-  Player->>Trigger: touch / interact
-  Trigger-->>Area: onEntered()
+  Player->>Door: touch / interact
+  Door-->>Area: onEntered()
+  Area-->>Door: return
 
   Note over Area: Choose entry tile for Next Area
   Area->>Area: TargetArea.setRoomSpawn(spawn)
+  Area-->>Area: return
 
   Area->>SL: beginTransition()
-  SL-->>SL: setTransitioning(true)
+  SL-->>Area: return
+  SL->>SL: setTransitioning(true)
   Area->>Area: clearAndLoad(() -> new TargetArea(...))
 
-  Area-->>Area: keep Player (and partner)
-  Area-->>Area: dispose non-player entities
+  Area->>Area: keep Player (and partner)
+  Area-->>Area: return
+  Area->>Area: dispose non-player entities
+  Area-->>Area: return
 
   Note right of Next: Build next area
-  Area-->>Next: construct TargetArea
+  Area->>Next: construct TargetArea
+  Next-->>Area: return
   Next->>SL: registerGameArea(Next)
+  SL-->>Next: return
   Next->>Next: create()
+  Next-->>Next: return
 
   alt player exists
     Next->>Player: setPosition(tileToWorld(PLAYER_SPAWN))
+    Player-->>Next: return
     Next->>Next: spawnEntity(Player)
+    Next-->>Next: return
   else create player
     Next->>Next: Player = PlayerFactory.createPlayer()
+    Next-->>Next: return
     Next->>Next: spawnEntityAt(Player, PLAYER_SPAWN)
+    Next-->>Next: return
   end
 
   Next->>SL: endTransition()
-  SL-->>SL: setTransitioning(false)
+  SL-->>Next: return
+  SL->>SL: setTransitioning(false)
 ```
 classDiagram
   direction LR
