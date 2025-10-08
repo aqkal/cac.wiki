@@ -82,8 +82,8 @@ sequenceDiagram
   participant Service as ServiceLocator
   participant NextArea as Next GameArea
   
-  Player->>Door: Collide
-  Door-->>CurrentArea: onEntered() (postRunnable)
+  Player->>Door: Interact/Touch
+  Door-->>CurrentArea: onEntered() 
   CurrentArea-->>Door: return
   Door-->>Player: return
   
