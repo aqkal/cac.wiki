@@ -120,6 +120,7 @@ sequenceDiagram
   participant Door as DoorComponent
   participant Service as ServiceLocator
   participant NextArea as Next GameArea
+  participant Discovery as DiscoveryService
   
   Player->>Door: Collide
   Door->>CurrentArea: onEntered() (postRunnable)
@@ -127,9 +128,9 @@ sequenceDiagram
   CurrentArea->>CurrentArea: TargetArea.setRoomSpawn(...)
   CurrentArea->>CurrentArea: clearAndLoad(() -> new TargetArea(...))
   
-  CurrentArea->>Service: beginTransition()
+  CurrentArea->>CurrentArea: beginTransition()
+  CurrentArea->>Service: setTransitioning(true)
   Service-->>CurrentArea: return
-  Service->>Service: setTransitioning(true)
   
   Note over CurrentArea: Phase 1: Disable non-player entities
   loop Disable non-player entities
@@ -151,9 +152,12 @@ sequenceDiagram
   NextArea->>NextArea: spawnPlayer() → spawnOrRepositionPlayer(PLAYER_SPAWN)
   NextArea-->>NextArea: return
   
-  NextArea->>Service: endTransition()
-  Service-->>NextArea: return
-  Service->>Service: setTransitioning(false)
+  NextArea->>Discovery: discover(areaName)
+  Discovery-->>NextArea: return
+  
+  NextArea->>CurrentArea: endTransition()
+  CurrentArea->>Service: setTransitioning(false)
+  Service-->>CurrentArea: return
 ```
 
 ## Class Relationships (clean view)
@@ -165,27 +169,40 @@ classDiagram
   class ServiceLocator {
     <<static>>
     +registerEntityService(service)
-    +registerRenderService(service)
-    +registerResourceService(service)
-    +registerTimeSource(source)
     +registerGameArea(area)
     +registerPlayer(player)
     +getPlayer() Entity
+    +getEntityService() EntityService
     +isTransitioning() bool
     +setTransitioning(bool)
     +clear()
+    +clearExceptPlayer()
   }
 
   class GameArea {
     +create()
     +spawnOrRepositionPlayer(spawn: GridPoint2) Entity
-    +clearAndLoad(next: Supplier<GameArea>)
+    +clearAndLoad(next: Supplier~GameArea~)
     +spawnEntity(entity: Entity)
+    +spawnEntityAt(entity, pos, centered, register)
+    +beginTransition() bool
+    +endTransition()
+    +isPartnerNPC(entity: Entity) bool
+    -areaEntities: List~Entity~
+  }
+
+  class EntityService {
+    +register(entity: Entity)
+    +unregister(entity: Entity)
+    +update()
+    +dispose()
+    +disposeExceptPlayer()
+    +getEntities() Array~Entity~
   }
 
   class DoorComponent {
     -onEntered: Runnable
-    +create()
+    +onEntered()
   }
 
   class PlayerFactory {
@@ -193,16 +210,29 @@ classDiagram
   }
 
   class Entity {
-    +addComponent(c)
+    +addComponent(component)
+    +getComponent(type)
     +dispose()
-    +setPosition(x, y)
+    +setPosition(pos: Vector2)
+    +setEnabled(enabled: bool)
+    +create()
+    +update()
+    +earlyUpdate()
+  }
+
+  class DiscoveryService {
+    +discover(areaName: String)
   }
 
   %% Relationships
   ServiceLocator "1" <.. "0..*" GameArea : resolves services
-  ServiceLocator "1" <.. "0..*" PlayerFactory : resource/input access
+  ServiceLocator "1" --> "1" EntityService : manages
+  ServiceLocator "1" --> "0..1" Entity : stores player
+  ServiceLocator "1" --> "1" DiscoveryService : manages
   GameArea "1" --> "0..*" Entity : spawns / manages
-  GameArea "1" --> "1" ServiceLocator : transitions
+  GameArea "1" <.. "1" EntityService : uses for registration
+  GameArea "1" <.. "1" DiscoveryService : uses for discovery
   DoorComponent "1" ..> "1" GameArea : triggers clearAndLoad()
   PlayerFactory "1" --> "0..1" Entity : builds
+  EntityService "1" --> "0..*" Entity : manages lifecycle
 ```
