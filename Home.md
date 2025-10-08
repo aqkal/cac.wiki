@@ -115,7 +115,8 @@ sequenceDiagram
   NextArea->>Service: endTransition()
   Service-->>NextArea: return
   Service->>Service: setTransitioning(false)
-```
+
+```mermaid
 classDiagram
   direction LR
 
@@ -162,4 +163,11 @@ classDiagram
   GameArea --> ServiceLocator : transitions
   DoorComponent ..> GameArea : triggers clearAndLoad()
   PlayerFactory --> Entity : builds
+  
+  %% Multiplicities
+  ServiceLocator ||--o{ GameArea : manages
+  GameArea ||--o{ Entity : contains
+  GameArea ||--|| DoorComponent : has
+  PlayerFactory ||--o| Entity : creates
+  ServiceLocator ||--o| Player : stores
 ```
