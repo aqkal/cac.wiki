@@ -177,9 +177,3 @@ All tests are designed to pass consistently and provide reliable coverage withou
 1. **Add More Integration Tests**: Test complete room transitions
 2. **Add Edge Case Tests**: Test boundary conditions and error scenarios
 
-## Maintenance Notes
-
-- Tests use concrete game area implementations where possible
-- Mocking is used for abstract classes and complex dependencies
-- All tests are isolated and don't depend on external state
-- Tests follow the existing `@ExtendWith(GameExtension.class)` pattern
